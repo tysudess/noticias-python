@@ -1,0 +1,41 @@
+def _install_wapo_download_validation() -> None:
+    cls = covers_ui.MainWindow
+    original = cls._download_and_score
+    if getattr(original, "_central_wapo_quality_v2", False):
+        return
+
+    def validated(self, url, dest, referer, name, mastheads, page_number=1,
+                  cookie_header="", user_agent=""):
+        candidate = original(self, url, dest, referer, name, mastheads,
+                             page_number, cookie_header, user_agent)
+        if str(name or "").strip().upper() == "THE WASHINGTON POST":
+            if not _has_usable_cover_file(candidate.path):
+                try:
+                    Path(candidate.path).unlink(missing_ok=True)
+                except Exception:
+                    pass
+                raise RuntimeError(
+                    "O servidor retornou uma imagem vazia/branca para o Washington Post; "
+                    "o arquivo não foi aceito como capa."
+                )
+        return candidate
+
+    validated._central_wapo_quality_v2 = True
+    cls._download_and_score = validated
+
+    # A origem é a página que forneceu a imagem, não o host CDN do arquivo.
+    previous_ready = cls._web_candidate_ready
+    if not getattr(previous_ready, "_central_wapo_source_v2", False):
+        def ready(self, entry, resolver, candidate, generation, one_done):
+            result = previous_ready(self, entry, resolver, candidate, generation, one_done)
+            origin = str(getattr(resolver, "last_referer", "") or "").lower()
+            if (entry.name == "THE WASHINGTON POST" and "frontpages.com" in origin
+                    and "fonte PressReader" in str(getattr(entry, "status", ""))):
+                entry.status = entry.status.replace("fonte PressReader", "fonte FrontPages")
+                self._refresh_list()
+                if getattr(self, "current_entry", None) is entry:
+                    self._show_entry()
+            return result
+        ready._central_wapo_source_v2 = True
+        cls._web_candidate_ready = ready
+
