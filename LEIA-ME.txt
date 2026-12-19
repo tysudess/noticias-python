@@ -1,0 +1,30 @@
+CORREÇÃO WINDOWS — PRINCIPAIS CAPAS / WASHINGTON POST
+
+Base consultada: tysudess/noticias-python, branch main, commit
+7cc773e6e5a4bcb0b5b59b59af1ccbea33bbd196.
+
+O que a correção faz:
+- Rejeita a captura branca/inválida do navegador que fica fora da tela.
+- Quando a captura em memória é branca, limpa o resultado e deixa o handler
+  anterior baixar o arquivo original (WEBP/JPG/PNG) com o referer, cookies e
+  Proxy Geral já configurados.
+- Confirma o conteúdo visual do arquivo antes de selecionar a candidata.
+- Identifica a origem pela página FrontPages, mesmo quando o recurso de imagem
+  é servido por um CDN com outro domínio.
+- Se Tesseract não existir, não apresenta confiança 0% como avaliação negativa;
+  informa que o OCR não está disponível.
+- Não altera Apps Script, associação Gmail, fluxo do Valor ou outros jornais.
+
+INSTALAÇÃO
+1. Extraia este ZIP na raiz do repositório noticias-python, mantendo as pastas.
+2. Na raiz do repositório, execute:
+     python aplicar_correcao_windows.py
+3. O script altera somente:
+     src/monitor_noticias/ui/covers_reference_page.py
+   O novo módulo e o teste já estão nas pastas corretas.
+4. Execute:
+     python -m pytest -q tests/unit/test_covers_post_image_recovery.py
+5. Envie ao GitHub os dois arquivos novos, o teste e o covers_reference_page.py
+   modificado. Gere a build Windows Portable normal.
+
+Não altere workflows. O teste não faz acesso à internet nem requer Tesseract.
